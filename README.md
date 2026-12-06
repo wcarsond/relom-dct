@@ -1,4 +1,4 @@
-# RELOM & DCT: Residual Order-of-Magnitude Quantization, Horner-Bucket Matmul, and Dual-Clutch MoE Tiering
+# RELOM & DCT: Relative Order-of-Magnitude Quantization, Horner-Bucket Matmul, and Dual-Clutch MoE Tiering
 
 Measured on 2× Intel Arc Pro B60 (24 GB, PCIe Gen5 x8 each), 2× Predator GM7 1 TB NVMe (`C:` CPU-direct Gen4 x4 + `M:` PCH Gen4 x4), 64 GB DDR5-6000 (4× 16 GB), and a remote NVIDIA RTX 3070 (8 GB) over a direct 10 GbE link (9.12 Gbps measured; RPC rows marked 2.5 GbE were measured before the link was upgraded), running Windows 11.
 
@@ -20,7 +20,7 @@ To avoid over-claiming or reinventing textbook terms, here is the exact line bet
 ### What Is Genuinely New & Worth Sharing in This Work
 1. **`GGML_TYPE_Q12H` (`QL`) Fixed-Stride Random-Access Block with Shift-Offset Mode (`v2`):**
    - Unlike `DFloat11` or `ZipNN`, `Q12H` is a fixed-stride 256-weight block (`412 B`, `12.875 bpw = 0.805x bf16`) where 98.1–98.5% of blocks use a LUT-less **shift-offset mode** (`exp = emin + nibble`), reconstructing IEEE-754 bits directly inside the fused GEMV (`mul_mat_vec`) and `mul_mat_id` shaders with **zero decompression pass**, running **faster than `bf16`** on both Intel Arc B60 (`2.1x–2.5x` prefill, `+5–10%` decode), NVIDIA RTX 3070 (`+16%` decode on 7B), and AVX2 CPU.
-2. **`RELOM` (Residual Order-of-Magnitude Horizon) for Per-Layer & Intra-Block Precision Allocation:**
+2. **`RELOM` (Relative Order-of-Magnitude Horizon) for Per-Layer & Intra-Block Precision Allocation:**
    - Instead of choosing per-layer bit-widths by heuristic sensitivity sweeps, `RELOM` measures the physical **exponent shift** $\Delta E = E(x_{\text{residual}}) - E(\Delta_{\text{layer}})$ at the `bf16(x + Δ)` residual addition.
    - In `Qwen2.5-Coder-14B` and `Qwen3-Coder-30B-A3B`:
      - In **Layers `0..4` and `45..47`**, $\Delta E \in [-3, 0]$ ($\Delta$ is larger than or equal to the residual stream; all 7 mantissa bits survive).
